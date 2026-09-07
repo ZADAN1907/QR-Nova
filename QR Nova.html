@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR NOVA — Kod Oluştur</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root{
+    --void: #05040d;
+    --void2: #0a0818;
+    --nebula-pink: #ff2fb0;
+    --nebula-cyan: #2ff2ff;
+    --nebula-violet: #8b3ffb;
+    --star: #f4f0ff;
+    --dim: #8a84b0;
+    --panel: rgba(18, 14, 40, 0.55);
+    --border: rgba(139, 63, 251, 0.35);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    background: var(--void);
+    color: var(--star);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    overflow-x:hidden;
+    min-height:100vh;
+    position:relative;
+  }
+  canvas#stars{
+    position:fixed; inset:0; z-index:0; display:block;
+  }
+  .glow-orb{
+    position:fixed; border-radius:50%; filter: blur(90px); opacity:.35; z-index:0; pointer-events:none;
+  }
+  .orb1{ width:380px; height:380px; background: var(--nebula-violet); top:-120px; left:-100px; }
+  .orb2{ width:420px; height:420px; background: var(--nebula-cyan); bottom:-160px; right:-120px; }
+  .orb3{ width:260px; height:260px; background: var(--nebula-pink); top:40%; right:10%; opacity:.2;}
+
+  .wrap{
+    position:relative; z-index:2;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 56px 24px 80px;
+  }
+
+  header{ text-align:center; margin-bottom:44px; }
+  .eyebrow{
+    letter-spacing: .35em;
+    font-size: 11px;
+    color: var(--nebula-cyan);
+    text-transform: uppercase;
+    font-weight:600;
+    text-shadow: 0 0 12px rgba(47,242,255,.6);
+  }
+  h1{
+    font-family: 'Orbitron', 'Segoe UI', sans-serif;
+    font-size: clamp(32px, 6vw, 56px);
+    margin: 10px 0 6px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    background: linear-gradient(90deg, var(--nebula-cyan), var(--nebula-violet) 45%, var(--nebula-pink));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 18px rgba(139,63,251,.45));
+  }
+  header p{ color: var(--dim); font-size: 15px; margin:0; }
+
+  .panel{
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    backdrop-filter: blur(14px);
+    box-shadow: 0 0 0 1px rgba(255,255,255,.02) inset, 0 20px 60px rgba(0,0,0,.5);
+    padding: 28px;
+  }
+
+  .tabs{
+    display:flex; gap:8px; margin-bottom:28px;
+    background: rgba(255,255,255,.03);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px;
+    max-width: 420px;
+    margin-left:auto; margin-right:auto;
+  }
+  .tab{
+    flex:1; text-align:center;
+    padding: 10px 14px;
+    border-radius: 999px;
+    cursor:pointer;
+    font-size: 13px;
+    letter-spacing:.05em;
+    color: var(--dim);
+    font-weight:600;
+    transition: all .25s ease;
+    user-select:none;
+  }
+  .tab.active{
+    color: var(--void);
+    background: linear-gradient(90deg, var(--nebula-cyan), var(--nebula-violet));
+    box-shadow: 0 0 18px rgba(139,63,251,.5);
+  }
+
+  .view{ display:none; animation: fadeUp .4s ease; }
+  .view.active{ display:block; }
+  @keyframes fadeUp{ from{opacity:0; transform: translateY(8px);} to{opacity:1; transform: translateY(0);} }
+
+  .field-label{
+    display:block; font-size:12px; letter-spacing:.12em; color: var(--nebula-cyan);
+    text-transform: uppercase; margin-bottom:8px; font-weight:700;
+  }
+
+  textarea, input[type=text]{
+    width:100%;
+    background: rgba(5,4,13,.6);
+    border: 1px solid var(--border);
+    color: var(--star);
+    padding: 14px 16px;
+    border-radius: 12px;
+    font-size: 15px;
+    resize: vertical;
+    min-height: 54px;
+    outline:none;
+    transition: border-color .2s, box-shadow .2s;
+    font-family: inherit;
+  }
+  textarea:focus, input[type=text]:focus{
+    border-color: var(--nebula-cyan);
+    box-shadow: 0 0 0 3px rgba(47,242,255,.15);
+  }
+
+  .row{ display:flex; gap:16px; flex-wrap:wrap; margin-top:18px; }
+  .col{ flex:1; min-width:160px; }
+
+  select{
+    width:100%;
+    background: rgba(5,4,13,.6);
+    border: 1px solid var(--border);
+    color: var(--star);
+    padding: 12px 14px;
+    border-radius: 12px;
+    font-size:14px;
+    outline:none;
+  }
+
+  .btn{
+    appearance:none; border:none; cursor:pointer;
+    padding: 14px 26px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--void);
+    background: linear-gradient(90deg, var(--nebula-cyan), var(--nebula-violet));
+    box-shadow: 0 0 22px rgba(139,63,251,.55);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .btn:hover{ transform: translateY(-2px); box-shadow: 0 0 30px rgba(139,63,251,.8); }
+  .btn:active{ transform: translateY(0); }
+  .btn.secondary{
+    background: transparent;
+    color: var(--nebula-cyan);
+    border: 1px solid var(--nebula-cyan);
+    box-shadow: none;
+  }
+  .btn.secondary:hover{ box-shadow: 0 0 16px rgba(47,242,255,.4); }
+  .btn:disabled{ opacity:.4; cursor:not-allowed; transform:none; box-shadow:none; }
+
+  .actions{ display:flex; gap:12px; margin-top:22px; flex-wrap:wrap; }
+
+  .output{
+    margin-top: 30px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:18px;
+  }
+  .qr-frame{
+    padding: 20px;
+    background: #0c0a1e;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    box-shadow: 0 0 40px rgba(47,242,255,.18), inset 0 0 0 1px rgba(255,255,255,.03);
+    min-height: 232px; min-width: 232px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .qr-frame img, .qr-frame canvas{ display:block; border-radius:6px; }
+  .placeholder{ color: var(--dim); font-size:13px; text-align:center; max-width:200px; }
+
+  /* ---- Frame variants (static, like standard QR generator sites) ---- */
+  .qr-frame.frame-ring{
+    position:relative;
+    background:#0c0a1e;
+    border:none;
+  }
+  .qr-frame.frame-ring::before{
+    content:'';
+    position:absolute; inset:-5px;
+    border-radius:22px;
+    padding:4px;
+    background: linear-gradient(135deg, var(--nebula-cyan), var(--nebula-violet), var(--nebula-pink));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    filter: drop-shadow(0 0 10px rgba(139,63,251,.6));
+  }
+
+  .qr-frame.frame-corners{
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    position: relative;
+  }
+  .corner{
+    position:absolute; width:28px; height:28px;
+    filter: drop-shadow(0 0 6px rgba(47,242,255,.8));
+  }
+  .corner.tl{ top:6px; left:6px; border-top:3px solid var(--nebula-cyan); border-left:3px solid var(--nebula-cyan); border-top-left-radius:8px; }
+  .corner.tr{ top:6px; right:6px; border-top:3px solid var(--nebula-cyan); border-right:3px solid var(--nebula-cyan); border-top-right-radius:8px; }
+  .corner.bl{ bottom:6px; left:6px; border-bottom:3px solid var(--nebula-cyan); border-left:3px solid var(--nebula-cyan); border-bottom-left-radius:8px; }
+  .corner.br{ bottom:6px; right:6px; border-bottom:3px solid var(--nebula-cyan); border-right:3px solid var(--nebula-cyan); border-bottom-right-radius:8px; }
+
+  .qr-frame.frame-badge{
+    background: radial-gradient(circle at 50% 18%, rgba(139,63,251,.4), transparent 65%), #0c0a1e;
+    border: 1px solid var(--border);
+    border-radius: 26px;
+    padding-top: 44px;
+    position: relative;
+  }
+  .badge-label{
+    position:absolute; top:16px; left:50%; transform:translateX(-50%);
+    font-size:10px; letter-spacing:.3em; color:var(--nebula-cyan); text-transform:uppercase; font-weight:700;
+    text-shadow: 0 0 8px rgba(47,242,255,.7);
+    white-space:nowrap;
+  }
+
+  .qr-frame.frame-orbit{
+    border:none;
+    border-radius:50%;
+    background:#0c0a1e;
+    position:relative;
+  }
+  .qr-frame.frame-orbit::before{
+    content:'';
+    position:absolute; inset:-12px;
+    border-radius:50%;
+    border:2px dashed var(--nebula-pink);
+  }
+  .qr-frame.frame-orbit::after{
+    content:'';
+    position:absolute; inset:-24px;
+    border-radius:50%;
+    border:1px dashed var(--nebula-cyan);
+    opacity:.5;
+  }
+
+  .drop{
+    border: 2px dashed var(--border);
+    border-radius: 16px;
+    padding: 40px 20px;
+    text-align:center;
+    cursor:pointer;
+    transition: border-color .2s, background .2s;
+    color: var(--dim);
+  }
+  .drop:hover, .drop.drag{
+    border-color: var(--nebula-pink);
+    background: rgba(255,47,176,.05);
+  }
+  .drop strong{ color: var(--star); }
+  #fileInput{ display:none; }
+
+  .result-box{
+    width:100%;
+    background: rgba(5,4,13,.6);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-top: 20px;
+    font-size: 14px;
+    word-break: break-all;
+    min-height: 24px;
+  }
+  .result-box.empty{ color: var(--dim); font-style: italic; }
+  .result-box.error{ color: var(--nebula-pink); font-style: normal; }
+  .result-box a{ color: var(--nebula-cyan); }
+
+  .preview-img{
+    max-width: 100%;
+    max-height: 220px;
+    border-radius: 10px;
+    margin-top: 16px;
+    border: 1px solid var(--border);
+  }
+
+  footer{
+    text-align:center; margin-top:50px; color: var(--dim); font-size:12px; letter-spacing:.05em;
+  }
+  .signature{
+    display:inline-block; margin-top:6px; color: var(--nebula-violet); font-weight:700;
+  }
+
+  @media (max-width: 560px){
+    .wrap{ padding: 34px 14px 60px; }
+    .panel{ padding: 20px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="glow-orb orb1"></div>
+<div class="glow-orb orb2"></div>
+<div class="glow-orb orb3"></div>
+
+<div class="wrap">
+  <header>
+    <h1>QR NOVA</h1>
+    <p>Metnini, linkini ya da dosyanı yıldızlara gönder.</p>
+  </header>
+
+  <div class="panel">
+
+    <!-- GENERATE VIEW -->
+    <div class="view active" id="view-generate">
+      <label class="field-label">Dosya Sürükle (Foto, PDF, Video, vCard)</label>
+      <div class="drop" id="dropZone">
+        <strong>Dosyaları buraya sürükle</strong><br>
+        veya tıklayıp seç — birden fazla dosya eklenebilir
+        <input type="file" id="fileInput" accept="image/*,application/pdf,video/*,.vcf">
+      </div>
+      <div class="result-box empty" id="fileInfo" style="display:none;"></div>
+
+      <label class="field-label" style="margin-top:22px; display:block;">Metin / URL</label>
+      <textarea id="qrInput" placeholder="Bir URL girin (https://...) veya herhangi bir metin yazın..."></textarea>
+
+      <div class="row">
+        <div class="col">
+          <label class="field-label">Boyut</label>
+          <select id="sizeSelect">
+            <option value="180">Küçük · 180px</option>
+            <option value="260" selected>Orta · 260px</option>
+            <option value="360">Büyük · 360px</option>
+          </select>
+        </div>
+        <div class="col">
+          <label class="field-label">Renk Teması</label>
+          <select id="colorSelect">
+            <option value="classic">Klasik (Siyah/Beyaz)</option>
+            <option value="nebula" selected>Nebula (Mor/Uzay)</option>
+            <option value="aurora">Aurora (Camgöbeği/Lacivert)</option>
+            <option value="sunset">Gün Batımı (Turuncu/Mor)</option>
+            <option value="toxic">Toksik (Yeşil/Siyah)</option>
+            <option value="cyber">Cyber (Pembe/Siyah)</option>
+          </select>
+        </div>
+        <div class="col">
+          <label class="field-label">Çerçeve</label>
+          <select id="frameSelect">
+            <option value="none" selected>Yok</option>
+            <option value="ring">Neon Halka</option>
+            <option value="corners">Köşe Ayraçları</option>
+            <option value="badge">Galaksi Rozeti</option>
+            <option value="orbit">Yörünge</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="genBtn">Kodu Oluştur</button>
+        <button class="btn secondary" id="downloadBtn" disabled>PNG İndir</button>
+      </div>
+
+      <div class="output">
+        <div class="qr-frame" id="qrFrame">
+          <div class="placeholder">Henüz bir kod yok. Metnini yaz, "Kodu Oluştur"a bas.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>
+    XADAN TECH tarafından yıldızlar arasında dokunmuştur
+    <div class="signature">✦ QR NOVA ✦</div>
+  </footer>
+</div>
+
+<script>
+// ---------- Starfield background ----------
+(function(){
+  const canvas = document.getElementById('stars');
+  const ctx = canvas.getContext('2d');
+  let stars = [];
+  function resize(){
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const count = Math.floor((canvas.width * canvas.height) / 9000);
+    stars = Array.from({length: count}, () => ({
+      x: Math.random()*canvas.width,
+      y: Math.random()*canvas.height,
+      r: Math.random()*1.4 + 0.2,
+      a: Math.random(),
+      speed: Math.random()*0.015 + 0.003
+    }));
+  }
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    for(const s of stars){
+      s.a += s.speed;
+      const tw = (Math.sin(s.a)+1)/2;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(244,240,255,${0.15 + tw*0.75})`;
+      ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  draw();
+})();
+
+// ---------- QR Generation ----------
+const qrFrame = document.getElementById('qrFrame');
+const genBtn = document.getElementById('genBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+let currentQR = null;
+let lastCanvas = null;
+
+const THEMES = {
+  classic: { dark: '#000000', light: '#ffffff' },
+  nebula:  { dark: '#8b3ffb', light: '#05040d' },
+  aurora:  { dark: '#2ff2ff', light: '#071022' },
+  sunset:  { dark: '#ff6b35', light: '#1a0933' },
+  toxic:   { dark: '#39ff14', light: '#05100a' },
+  cyber:   { dark: '#ff2fb0', light: '#0a0018' }
+};
+
+function buildQR(){
+  const text = document.getElementById('qrInput').value.trim();
+  if(!text){
+    qrFrame.className = 'qr-frame';
+    qrFrame.innerHTML = '<div class="placeholder">Boş bırakamazsın — önce bir metin ya da link yaz.</div>';
+    downloadBtn.disabled = true;
+    return;
+  }
+  const size = parseInt(document.getElementById('sizeSelect').value, 10);
+  const theme = document.getElementById('colorSelect').value;
+  const frame = document.getElementById('frameSelect').value;
+  const colors = THEMES[theme] || THEMES.classic;
+
+  qrFrame.className = 'qr-frame frame-' + frame;
+  qrFrame.innerHTML = '';
+
+  if(frame === 'corners'){
+    ['tl','tr','bl','br'].forEach(pos => {
+      const c = document.createElement('div');
+      c.className = 'corner ' + pos;
+      qrFrame.appendChild(c);
+    });
+  }
+  if(frame === 'badge'){
+    const label = document.createElement('div');
+    label.className = 'badge-label';
+    label.textContent = '✦ Tarat ✦';
+    qrFrame.appendChild(label);
+  }
+
+  const holder = document.createElement('div');
+  qrFrame.appendChild(holder);
+
+  new QRCode(holder, {
+    text: text,
+    width: size,
+    height: size,
+    colorDark: colors.dark,
+    colorLight: colors.light,
+    correctLevel: QRCode.CorrectLevel.H
+  });
+
+  setTimeout(() => {
+    lastCanvas = holder.querySelector('canvas');
+    downloadBtn.disabled = !lastCanvas;
+  }, 60);
+}
+
+genBtn.addEventListener('click', buildQR);
+['sizeSelect','colorSelect','frameSelect'].forEach(id => {
+  document.getElementById(id).addEventListener('change', () => {
+    if(document.getElementById('qrInput').value.trim()) buildQR();
+  });
+});
+document.getElementById('qrInput').addEventListener('keydown', (e) => {
+  if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)) buildQR();
+});
+
+function roundRectPath(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawFrameOnCanvas(ctx, frameType, w, h){
+  const cyan = '#2ff2ff', violet = '#8b3ffb', pink = '#ff2fb0';
+  ctx.save();
+  if(frameType === 'ring'){
+    ctx.fillStyle = '#0c0a1e';
+    roundRectPath(ctx, 0, 0, w, h, 22); ctx.fill();
+    const grad = ctx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, cyan); grad.addColorStop(0.5, violet); grad.addColorStop(1, pink);
+    ctx.lineWidth = 6; ctx.strokeStyle = grad;
+    roundRectPath(ctx, 3, 3, w - 6, h - 6, 20); ctx.stroke();
+  } else if(frameType === 'corners'){
+    ctx.strokeStyle = cyan; ctx.lineWidth = 4;
+    const len = 30, m = 10;
+    ctx.beginPath(); ctx.moveTo(m, m + len); ctx.lineTo(m, m); ctx.lineTo(m + len, m); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(w - m - len, m); ctx.lineTo(w - m, m); ctx.lineTo(w - m, m + len); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(m, h - m - len); ctx.lineTo(m, h - m); ctx.lineTo(m + len, h - m); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(w - m - len, h - m); ctx.lineTo(w - m, h - m); ctx.lineTo(w - m, h - m - len); ctx.stroke();
+  } else if(frameType === 'badge'){
+    ctx.fillStyle = '#0c0a1e';
+    roundRectPath(ctx, 0, 0, w, h, 26); ctx.fill();
+    const rg = ctx.createRadialGradient(w/2, h*0.16, 10, w/2, h*0.16, w*0.65);
+    rg.addColorStop(0, 'rgba(139,63,251,.4)'); rg.addColorStop(1, 'rgba(139,63,251,0)');
+    ctx.fillStyle = rg;
+    roundRectPath(ctx, 0, 0, w, h, 26); ctx.fill();
+    ctx.fillStyle = cyan;
+    ctx.font = 'bold 15px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('\u2726 TARAT \u2726', w / 2, 26);
+  } else if(frameType === 'orbit'){
+    ctx.fillStyle = '#0c0a1e';
+    ctx.beginPath(); ctx.arc(w/2, h/2, Math.min(w,h)/2, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = pink; ctx.lineWidth = 2; ctx.setLineDash([8,6]);
+    ctx.beginPath(); ctx.arc(w/2, h/2, Math.min(w,h)/2 - 6, 0, Math.PI*2); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.restore();
+}
+
+downloadBtn.addEventListener('click', () => {
+  if(!lastCanvas) return;
+  const frame = document.getElementById('frameSelect').value;
+  const pad = frame === 'none' ? 0 : 30;
+  const topExtra = frame === 'badge' ? 34 : 0;
+  const qrSize = lastCanvas.width;
+  const w = qrSize + pad * 2;
+  const h = qrSize + pad * 2 + topExtra;
+
+  const out = document.createElement('canvas');
+  out.width = w; out.height = h;
+  const ctx = out.getContext('2d');
+  drawFrameOnCanvas(ctx, frame, w, h);
+  ctx.drawImage(lastCanvas, pad, pad + topExtra);
+
+  const link = document.createElement('a');
+  link.download = 'qr-nova.png';
+  link.href = out.toDataURL('image/png');
+  link.click();
+});
+
+// ---------- Dosya -> QR (link olarak) ----------
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const fileInfo = document.getElementById('fileInfo');
+const qrInput = document.getElementById('qrInput');
+
+fileInput.setAttribute('multiple', 'multiple');
+
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('drag'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropZone.classList.remove('drag');
+  if(e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+});
+fileInput.addEventListener('change', () => {
+  if(fileInput.files.length) handleFiles(fileInput.files);
+});
+
+function showFileInfo(text, isError){
+  fileInfo.style.display = 'block';
+  fileInfo.classList.remove('empty', 'error');
+  if(isError) fileInfo.classList.add('error');
+  fileInfo.textContent = text;
+}
+
+// vCard ise dosyanın kendi metnini kullan, değilse tmpfiles.org'a yükleyip linkini al.
+async function processOneFile(file){
+  const isVcard = /\.vcf$/i.test(file.name) || file.type === 'text/vcard' || file.type === 'text/x-vcard';
+  if(isVcard){
+    return (await file.text()).trim();
+  }
+  const formData = new FormData();
+  formData.append('file', file);
+  const res = await fetch('https://tmpfiles.org/api/v1/upload', { method: 'POST', body: formData });
+  if(!res.ok) throw new Error(file.name + ': sunucu hatası (' + res.status + ')');
+  const data = await res.json();
+  if(data.status !== 'success' || !data.data || !data.data.url) throw new Error(file.name + ': beklenmeyen yanıt');
+  return data.data.url.replace('tmpfiles.org/', 'tmpfiles.org/dl/');
+}
+
+async function handleFiles(fileList){
+  const files = Array.from(fileList);
+  showFileInfo('⏳ ' + files.length + ' dosya yükleniyor...', false);
+
+  const links = [];
+  const errors = [];
+  for(const file of files){
+    try{
+      links.push(await processOneFile(file));
+    } catch(err){
+      errors.push(err.message);
+    }
+  }
+
+  if(links.length){
+    qrInput.value = links.join('\n');
+    buildQR();
+  }
+
+  if(errors.length){
+    showFileInfo('✕ ' + errors.join(' · '), true);
+  } else {
+    showFileInfo('✓ ' + links.length + ' dosya eklendi — bağlantılar 48 saat geçerli (tmpfiles.org).', false);
+  }
+}
+</script>
+</body>
+</html>
