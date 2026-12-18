@@ -489,11 +489,7 @@ function buildQR(){
 }
 
 genBtn.addEventListener('click', buildQR);
-['sizeSelect','colorSelect','frameSelect'].forEach(id => {
-  document.getElementById(id).addEventListener('change', () => {
-    if(document.getElementById('qrInput').value.trim()) buildQR();
-  });
-});
+// Ayar/stil değişince kod kendiliğinden oluşmaz; sadece "Oluştur" düğmesiyle oluşur.
 document.getElementById('qrInput').addEventListener('keydown', (e) => {
   if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)) buildQR();
 });
@@ -625,13 +621,12 @@ async function handleFiles(fileList){
 
   if(links.length){
     qrInput.value = links.join('\n');
-    buildQR();
   }
 
   if(errors.length){
     showFileInfo('✕ ' + errors.join(' · '), true);
   } else {
-    showFileInfo('✓ ' + links.length + ' dosya eklendi — bağlantılar 48 saat geçerli (tmpfiles.org).', false);
+    showFileInfo('✓ ' + links.length + ' dosya eklendi — bağlantılar 48 saat geçerli (tmpfiles.org). QR için Oluştur düğmesine bas.', false);
   }
 }
 </script>
